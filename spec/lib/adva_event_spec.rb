@@ -1,6 +1,13 @@
 require "rails_helper"
 
 RSpec.describe Adva::Event do
+  around do |example|
+    observers = described_class.observers
+    example.run
+  ensure
+    described_class.observers = observers
+  end
+
   before do
     described_class.observers = []
     TestObserverHandleGeneric.instance_variable_set(:@received, []) if defined?(TestObserverHandleGeneric)
