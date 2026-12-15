@@ -10,6 +10,7 @@ Internal::Application.configure do
   # Enable exception handling to convert ActiveRecord::RecordNotFound to 404
   config.action_dispatch.show_exceptions = true
   config.action_dispatch.show_detailed_exceptions = false
+  config.action_mailer.delivery_method = :test
 end
 require "menu"
 # Make TableBuilder helper available

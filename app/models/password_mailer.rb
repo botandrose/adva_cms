@@ -1,46 +1,35 @@
 class PasswordMailer < ActionMailer::Base
+  layout "adva_mailer"
+
   class << self
     def handle_user_password_reset_requested!(event)
       reset_password_email(
         user: event.object,
-        from: site(event.source.site).email_from,
-        reset_link: password_reset_link(event.source, event.token),
-        token: event.token
+        site: site(event.source.site),
+        reset_link: event.source.send(:url_for, action: "edit", token: event.token),
       ).deliver_now
     end
 
     def handle_user_password_updated!(event)
       updated_password_email(
         user: event.object,
-        from: site(event.source.site).email_from
+        site: site(event.source.site),
+        reset_link: event.source.send(:url_for, action: "new"),
       ).deliver_now
     end
-
-    private
-
-    def password_reset_link(controller, token)
-      controller.send(:url_for, action: "edit", token: token)
-    end
   end
 
-  def reset_password_email(attributes = {})
-    @user = attributes[:user]
-    @reset_link = attributes[:reset_link]
-    @token = attributes[:token]
-    mail({
-      to: attributes[:user].email,
-      from: attributes[:from],
-      subject: "Forgotten Password",
-    })
+  def reset_password_email(user:, site:, reset_link:)
+    @user = user
+    @site = site
+    @reset_link = reset_link
+    mail to: user.email, from: site.email_from, subject: "Reset your password"
   end
 
-  def updated_password_email(attributes = {})
-    @user = attributes[:user]
-    mail({
-      to: attributes[:user].email,
-      from: attributes[:from],
-      subject: "Password Updated",
-    })
+  def updated_password_email(user:, site:, reset_link:)
+    @user = user
+    @site = site
+    @reset_link = reset_link
+    mail to: user.email, from: site.email_from, subject: "Your password was changed"
   end
 end
-

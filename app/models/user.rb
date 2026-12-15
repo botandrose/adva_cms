@@ -5,7 +5,7 @@ class User < ActiveRecord::Base
     c.crypted_password_field = :password_hash
     c.crypto_provider = Adva::CryptoProviders::BCrypt
     c.transition_from_crypto_providers = [Adva::CryptoProviders::LegacySaltedSha1]
-    c.perishable_token_valid_for = 3.days
+    c.perishable_token_valid_for = 24.hours
   end
 
   scope :verified, -> { where.not(verified_at: nil) }
