@@ -7,7 +7,7 @@ require "rails_helper"
 # PasswordController#update is the exception: a valid perishable token stands in
 # for the authenticity token, because the emailed reset link is the credential
 # and the session cookie is frequently gone by the time the form is submitted.
-# A token cannot be supplied cross-site, so it is not ambient authority.
+# It only ever acts on the token's owner, since anyone can get a token for their own account.
 #
 # protect_from_forgery :exception raises InvalidAuthenticityToken; what status
 # that becomes is up to the host app's exception mapping, so these assert the
@@ -58,6 +58,30 @@ RSpec.describe "Forgery protection on the auth controllers", type: :request do
 
     expect(response).to redirect_to("/")
     expect(user.reload.valid_password?("ZZyyxx9988!!")).to be(true)
+  end
+
+  it "changes the password after the link is opened and the session cookie is then lost" do
+    user.reset_perishable_token!
+    token = user.perishable_token
+    get edit_password_path, params: { token: token }
+    reset!
+    host! site.host
+
+    put password_path, params: { token: token, user: { password: "ZZyyxx9988!!" } }
+
+    expect(user.reload.valid_password?("ZZyyxx9988!!")).to be(true)
+  end
+
+  it "applies a reset token to its owner, not to whoever is logged in" do
+    other = User.create!(first_name: "Other", email: "other@example.com", password: "AAbbcc1122!!", verified_at: Time.now)
+    other.reset_perishable_token!
+    log_in_without_forgery_protection
+
+    put password_path, params: { token: other.perishable_token, user: { password: "ZZyyxx9988!!" } }
+
+    expect(user.reload.valid_password?("AAbbcc1122!!")).to be(true)
+    expect(other.reload.valid_password?("ZZyyxx9988!!")).to be(true)
+    expect(response.cookies["uid"]).to eq(other.id.to_s)
   end
 
   it "logs in normally once forgery protection is satisfied" do

@@ -1,8 +1,9 @@
 require "rails_helper"
 
 # A password-reset token is a bearer credential sitting in a URL. It must only
-# be able to establish a session on the reset flow that issued it -- #current_user
-# runs on every request, so an unscoped token logs you in anywhere.
+# identify its owner on the reset flow that issued it, and only start a session
+# once the password is changed: authlogic rotates the token on every login, so
+# logging in when the link is opened would spend it.
 RSpec.describe "Perishable token login", type: :request do
   let!(:site) { Site.find_by_host("site-with-pages.com") || Site.create!(name: "site with pages", title: "site with pages title", host: "site-with-pages.com") }
   let!(:user) do
@@ -17,19 +18,14 @@ RSpec.describe "Perishable token login", type: :request do
 
   before { host! site.host }
 
-  it "is opted out by default and opted in on the password controller" do
-    expect(BaseController.perishable_token_login).to eq(false)
-    expect(Admin::BaseController.perishable_token_login).to eq(false)
-    expect(PasswordController.perishable_token_login).to eq(true)
-  end
-
-  it "establishes a session on the password reset form" do
+  it "identifies the user on the password reset form, without signing them in" do
     user.reset_perishable_token!
 
     get "/password/edit", params: { token: user.perishable_token }
-
-    expect(response).to have_http_status(:ok)
     expect(controller.send(:current_user)).to eq(user)
+
+    get "/password/edit"
+    expect(controller.send(:current_user)).to be_anonymous
   end
 
   it "does not establish a session on the admin area" do

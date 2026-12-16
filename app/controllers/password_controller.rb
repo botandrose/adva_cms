@@ -2,13 +2,9 @@ class PasswordController < BaseController
   renders_with_error_proc :below_field
   layout "login"
 
-  perishable_token_login!
-
-  # The reset link's token is the credential, and the session cookie is often
-  # gone by the time the form is submitted, so a valid token stands in for the
-  # authenticity token. Session-authenticated changes still require one.
+  # iOS Safari often drops the session cookie before the form is submitted, so a valid reset token stands in for it.
   skip_forgery_protection only: :update
-  before_action :verify_authenticity_token, only: :update, unless: :password_reset_token?
+  before_action :verify_authenticity_token, only: :update, unless: :password_reset_user
 
   def new
   end
@@ -26,8 +22,8 @@ class PasswordController < BaseController
 
   def update
     password = params.dig(:user, :password)
-    # Authlogic maintains the session itself when the password changes.
     if authenticated? && current_user.update(password: password)
+      login_user! current_user
       trigger_event current_user, :password_updated
       redirect_to (current_user.admin? ? "/admin" : "/"), notice: "Your password was changed."
     else
@@ -38,9 +34,12 @@ class PasswordController < BaseController
 
   private
 
-    # Presence alone is not enough: an unrecognised token must not exempt a
-    # request that is riding someone else's session.
-    def password_reset_token?
-      params[:token].present? && User.find_using_perishable_token(params[:token]).present?
+    # The token's owner must outrank the session, or anyone's own token could change a signed-in user's password.
+    def current_user
+      @current_user ||= password_reset_user || super
+    end
+
+    def password_reset_user
+      User.find_using_perishable_token(params[:token])
     end
 end
