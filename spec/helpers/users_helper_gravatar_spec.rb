@@ -1,18 +1,20 @@
 require "rails_helper"
 
 RSpec.describe UsersHelper, type: :helper do
-  include UsersHelper
+  before { allow(Rails.env).to receive(:test?).and_return(false) }
 
-  it "gravatar_img builds an image tag and gravatar_url builds external url when not test env" do
-    user = Struct.new(:email).new("user@example.com")
-    # Simulate non-test env and presence of request
-    allow(Rails).to receive_message_chain(:env, :test?).and_return(false)
-    allow(helper).to receive(:request).and_return(double(host_with_port: "example.test"))
+  it "gravatar_url points at Gravatar, with its own silhouette as the fallback" do
+    expect(helper.gravatar_url("user@example.com", 42)).to eq("https://www.gravatar.com/avatar/b58996c504c5638798eb6b511e6f49af?s=42&d=mp")
+  end
 
-    url = gravatar_url(user.email, 42)
-    expect(url).to include("gravatar.com")
-    img = gravatar_img(user)
-    expect(img).to include("img")
+  it "gravatar_url returns the digested default avatar when email blank" do
+    expect(helper.gravatar_url(nil)).to match(%r{\A/assets/adva_cms/avatar-\h+\.gif\z})
+    expect(helper.gravatar_url("")).to match(%r{\A/assets/adva_cms/avatar-\h+\.gif\z})
+  end
+
+  it "gravatar_img builds an avatar image tag from the gravatar url" do
+    img = helper.gravatar_img(Struct.new(:email).new("user@example.com"))
+    expect(img).to include('class="avatar"')
+    expect(img).to include('src="https://www.gravatar.com/avatar/b58996c504c5638798eb6b511e6f49af?s=80&amp;d=mp"')
   end
 end
-

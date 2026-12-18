@@ -27,6 +27,18 @@ RSpec.describe "Admin::Users", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "shows each user's avatar from a precompiled asset" do
+      site.memberships.create!(user: User.create!(first_name: "Site", email: "site-member@example.com", password: "AAbbcc1122!!", verified_at: Time.now))
+
+      get admin_users_path
+      avatar_src = css_select("img.avatar").first["src"]
+      expect(avatar_src).to match(%r{\A/assets/adva_cms/avatar-\h+\.gif\z})
+
+      get avatar_src
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("image/gif")
+    end
+
     it "renders new and initializes a new user" do
       get new_admin_user_path
       expect(response).to have_http_status(:ok)

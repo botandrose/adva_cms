@@ -27,9 +27,10 @@ RSpec.describe UsersHelper, type: :helper do
     expect(helper.who(other)).to eq("Jane")
   end
 
-  it "gravatar_url returns default in test env and when email blank" do
-    expect(gravatar_url(nil)).to eq("/assets/adva_cms/avatar.gif")
-    expect(gravatar_url("")).to eq("/assets/adva_cms/avatar.gif")
+  it "gravatar_url returns the digested default avatar in test env and when email blank" do
+    expect(helper.gravatar_url("user@example.com")).to match(%r{\A/assets/adva_cms/avatar-\h+\.gif\z})
+    expect(helper.gravatar_url(nil)).to match(%r{\A/assets/adva_cms/avatar-\h+\.gif\z})
+    expect(helper.gravatar_url("")).to match(%r{\A/assets/adva_cms/avatar-\h+\.gif\z})
   end
 
   it "link_to_author builds link with optional email" do

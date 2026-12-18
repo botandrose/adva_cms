@@ -9,13 +9,9 @@ module UsersHelper
   end
 
   def gravatar_url(email = nil, size = 80)
-    default = "/assets/adva_cms/avatar.gif"
-    return default if Rails.env.test?
-    return default if email.blank?
+    return image_path("adva_cms/avatar.gif") if Rails.env.test? || email.blank?
     require "digest/md5"
-    digest = Digest::MD5.hexdigest(email)
-    # TODO #{ActionController::AbstractRequest.relative_url_root} missing in Rails 2.2
-    "http://www.gravatar.com/avatar.php?size=#{size}&gravatar_id=#{digest}&default=http://#{request.host_with_port}/assets/adva_cms/avatar.gif"
+    "https://www.gravatar.com/avatar/#{Digest::MD5.hexdigest(email)}?s=#{size}&d=mp"
   end
 
   def link_to_author resource, options = {}
