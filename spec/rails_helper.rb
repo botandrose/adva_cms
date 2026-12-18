@@ -27,6 +27,9 @@ RSpec.configure do |config|
     end
   end
 
+  # Rate limits count attempts in the cache, so each example starts from zero
+  config.before { Rails.cache.clear }
+
   # Set default locale to en for consistency
   config.before do
     I18n.default_locale = :en

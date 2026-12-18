@@ -67,6 +67,10 @@ class BaseController < ApplicationController
       redirect_to login_url(return_to: request.url), notice: notice
     end
 
+    def redirect_after_too_many_attempts(form_path)
+      redirect_to form_path, alert: "Too many attempts. Please wait a few minutes and try again."
+    end
+
 
     def current_resource
       @section || @site

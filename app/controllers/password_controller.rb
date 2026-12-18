@@ -6,6 +6,9 @@ class PasswordController < BaseController
   skip_forgery_protection only: :update
   before_action :verify_authenticity_token, only: :update, unless: :password_reset_user
 
+  rate_limit to: 10, within: 3.minutes, only: :create, name: "request", with: -> { redirect_after_too_many_attempts new_password_path }
+  rate_limit to: 10, within: 3.minutes, only: :update, name: "reset", with: -> { redirect_after_too_many_attempts edit_password_path(token: params[:token]) }
+
   def new
   end
 

@@ -3,6 +3,8 @@ class SessionController < BaseController
 
   layout "login"
 
+  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_after_too_many_attempts login_path(return_to: params[:return_to]) }
+
   def new
     @user = User.new
   end

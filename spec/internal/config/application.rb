@@ -13,6 +13,7 @@ module Internal
     config.eager_load = false
     config.hosts.clear
     config.secret_key_base = "test_secret_key_base_please_change"
+    config.cache_store = :memory_store
 
     # Match a real Rails test env so Secure cookies are still written over the
     # simulated HTTP requests used by request specs.
